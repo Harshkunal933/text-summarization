@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Distill — Fast, private text summarizer using hybrid TextRank and TF-IDF extractive summarization." />
+  <title>Distill — Smart Text Summarizer</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main-workspace">Skip to summarizer workspace</a>
+
+  <header class="app-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 64 64" fill="none">
+            <rect width="64" height="64" rx="16" fill="currentColor"/>
+            <path d="M16 20H48M16 32H40M16 44H28" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round"/>
+            <circle cx="46" cy="44" r="5" fill="#93C5FD"/>
+          </svg>
+        </span>
+        <div>
+          <h1 class="brand-title">Distill</h1>
+          <p class="brand-subtitle">Hybrid TextRank + TF-IDF Text Summarizer</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="history-toggle-btn" type="button" class="btn btn-ghost" aria-expanded="false" aria-controls="history-panel">
+          History <span id="history-count-badge" class="badge">0</span>
+        </button>
+        <button id="theme-toggle-btn" type="button" class="btn btn-ghost" aria-label="Switch color theme">
+          <span id="theme-icon" aria-hidden="true">🌙</span>
+          <span id="theme-label">Dark</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-workspace" class="container main-content">
+    <section class="controls-bar" aria-label="Summarization settings">
+      <div class="control-group">
+        <span class="control-label" id="mode-group-label">Format</span>
+        <div class="segmented-control" role="radiogroup" aria-labelledby="mode-group-label">
+          <button type="button" class="segment-btn active" role="radio" aria-checked="true" data-mode="paragraph">Paragraph</button>
+          <button type="button" class="segment-btn" role="radio" aria-checked="false" data-mode="bullets">Bullet Points</button>
+          <button type="button" class="segment-btn" role="radio" aria-checked="false" data-mode="tldr">TL;DR</button>
+        </div>
+      </div>
+
+      <div class="control-group length-group">
+        <label class="control-label" for="ratio-slider">
+          Length: <strong id="ratio-value">30%</strong>
+        </label>
+        <input
+          id="ratio-slider"
+          type="range"
+          min="15"
+          max="70"
+          step="5"
+          value="30"
+          aria-valuetext="30 percent of original sentences"
+        />
+      </div>
+
+      <div class="control-group focus-group">
+        <label class="control-label" for="focus-input">Focus Keywords (optional)</label>
+        <input
+          id="focus-input"
+          type="text"
+          class="text-input"
+          placeholder="e.g. latency, security, cost"
+          autocomplete="off"
+        />
+      </div>
+
+      <div class="control-actions">
+        <label class="checkbox-label" for="auto-summarize-checkbox">
+          <input id="auto-summarize-checkbox" type="checkbox" checked />
+          <span>Auto</span>
+        </label>
+        <button id="summarize-btn" type="button" class="btn btn-primary">
+          Summarize
+        </button>
+      </div>
+    </section>
+
+    <section class="workspace-grid" aria-label="Text input and summary output">
+      <!-- Source Input Pane -->
+      <article class="pane" aria-labelledby="source-heading">
+        <div class="pane-header">
+          <div class="pane-title-row">
+            <h2 id="source-heading" class="pane-title">Source Text</h2>
+            <div class="view-tabs" role="tablist" aria-label="Source view mode">
+              <button id="tab-edit" type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="source-editor-wrap">Edit</button>
+              <button id="tab-highlight" type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="source-highlight-wrap">Highlights</button>
+            </div>
+          </div>
+          <div class="pane-toolbar">
+            <label for="file-upload" class="btn btn-small btn-ghost file-label" tabindex="0">
+              Upload .txt/.md
+              <input id="file-upload" type="file" accept=".txt,.md,text/plain,text/markdown" class="visually-hidden" />
+            </label>
+            <button id="clear-btn" type="button" class="btn btn-small btn-ghost">Clear</button>
+          </div>
+        </div>
+
+        <div class="samples-bar" aria-label="Load sample text">
+          <span class="samples-label">Samples:</span>
+          <button type="button" class="chip-btn" data-sample="ai">AI &amp; Productivity</button>
+          <button type="button" class="chip-btn" data-sample="climate">Clean Energy</button>
+          <button type="button" class="chip-btn" data-sample="meeting">Meeting Notes</button>
+        </div>
+
+        <div id="source-editor-wrap" class="pane-body" role="tabpanel" aria-labelledby="tab-edit">
+          <label for="source-textarea" class="visually-hidden">Paste or type the text you want to summarize</label>
+          <textarea
+            id="source-textarea"
+            class="source-textarea"
+            placeholder="Paste an article, essay, research abstract, or meeting notes here — or drop a .txt / .md file..."
+            spellcheck="true"
+          ></textarea>
+        </div>
+
+        <div id="source-highlight-wrap" class="pane-body hidden" role="tabpanel" aria-labelledby="tab-highlight">
+          <div id="source-highlight-view" class="highlight-view" aria-live="polite">
+            <p class="empty-hint">Summarize your text to see which sentences were selected in context.</p>
+          </div>
+        </div>
+
+        <div class="pane-footer">
+          <div id="source-stats" class="stats-row">
+            <span>0 words</span>
+            <span>0 sentences</span>
+            <span>0 sec read</span>
+          </div>
+          <span class="shortcut-hint">Tip: <kbd>Ctrl</kbd> + <kbd>Enter</kbd> to summarize</span>
+        </div>
+      </article>
+
+      <!-- Summary Output Pane -->
+      <article class="pane" aria-labelledby="output-heading">
+        <div class="pane-header">
+          <div class="pane-title-row">
+            <h2 id="output-heading" class="pane-title">Summary</h2>
+            <span id="compression-pill" class="compression-pill hidden">0% shorter</span>
+          </div>
+          <div class="pane-toolbar">
+            <button id="copy-btn" type="button" class="btn btn-small btn-ghost" disabled>Copy</button>
+            <button id="download-btn" type="button" class="btn btn-small btn-ghost" disabled>Export .md</button>
+          </div>
+        </div>
+
+        <div class="pane-body output-body">
+          <div id="summary-output" class="summary-output" aria-live="polite" tabindex="0">
+            <p class="empty-hint">Your summary will appear here. Paste text on the left or choose a sample to get started.</p>
+          </div>
+
+          <section id="keywords-section" class="keywords-section hidden" aria-labelledby="keywords-heading">
+            <h3 id="keywords-heading" class="keywords-title">Key Topics <span class="keywords-hint">(click to focus)</span></h3>
+            <div id="keywords-list" class="keywords-list"></div>
+          </section>
+        </div>
+
+        <div class="pane-footer">
+          <div id="output-stats" class="stats-row">
+            <span>0 words</span>
+            <span>0 sentences</span>
+            <span>0 sec read</span>
+          </div>
+          <div id="status-message" class="status-message" role="status" aria-live="polite"></div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Collapsible History Panel -->
+    <section id="history-panel" class="history-panel hidden" aria-labelledby="history-heading">
+      <div class="history-header">
+        <h2 id="history-heading" class="pane-title">Recent Summaries</h2>
+        <button id="clear-history-btn" type="button" class="btn btn-small btn-ghost">Clear History</button>
+      </div>
+      <div id="history-list" class="history-list">
+        <p class="empty-hint">No saved summaries yet.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="app-footer">
+    <div class="container footer-inner">
+      <span>Runs locally in your browser — no external API calls or data tracking.</span>
+      <span>Algorithm: TextRank + TF-IDF + MMR Diversity</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>
